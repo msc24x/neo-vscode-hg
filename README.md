@@ -40,6 +40,10 @@
 
 -   Show annotation for current line or for whole file.
 
+## Commits view
+
+The **Commits** view in the Source Control sidebar shows the history of a repository: the current line, all commits, or your bookmarks, with search. Expand a commit to see its files and open their diffs, or open all its changes at once. Keys: `o` open the Differential revision, `y` copy the hash, `/` search, `1` `2` `3` switch views.
+
 # Feedback & Contributing
 
 -   Please report any bugs, suggestions or documentation requests via the [Github issues](https://github.com/mrcrowl/vscode-hg/issues) (_yes_, I see the irony).

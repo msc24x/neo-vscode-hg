@@ -20,6 +20,7 @@ import { CurrentLineAnnotationProvider } from "./annotations";
 import { CommandCenter } from "./commands";
 import { warnAboutMissingHg } from "./interaction";
 import { HgFileSystemProvider } from "./fileSystemProvider";
+import { CommitsViewProvider } from "./commitsView";
 import * as nls from "vscode-nls";
 import typedConfig from "./config";
 
@@ -70,7 +71,8 @@ async function init(
     disposables.push(
         new CommandCenter(hg, model, outputChannel),
         new HgFileSystemProvider(model),
-        new CurrentLineAnnotationProvider(hg, model)
+        new CurrentLineAnnotationProvider(hg, model),
+        new CommitsViewProvider(context.extensionUri, model)
     );
 
     await checkHgVersion(info);

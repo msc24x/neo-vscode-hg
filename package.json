@@ -18,7 +18,7 @@
     },
     "version": "1.9.1",
     "engines": {
-        "vscode": "^1.30.0"
+        "vscode": "^1.86.0"
     },
     "keywords": [
         "hg",
@@ -346,8 +346,25 @@
                 "command": "hg.toggleAnnotations",
                 "title": "%command.toggleAnnotations%",
                 "category": "Hg"
+            },
+            {
+                "command": "hg.commits.refresh",
+                "title": "%command.commitsRefresh%",
+                "category": "Hg",
+                "icon": "$(refresh)"
             }
         ],
+        "views": {
+            "scm": [
+                {
+                    "type": "webview",
+                    "id": "hg.commits",
+                    "name": "%view.commits%",
+                    "contextualTitle": "Hg",
+                    "when": "config.hg.enabled && !hg.missing && hgOpenRepositoryCount != 0"
+                }
+            ]
+        },
         "menus": {
             "commandPalette": [
                 {
@@ -577,6 +594,10 @@
                 {
                     "command": "hg.rebaseContinue",
                     "when": "config.hg.enabled && !hg.missing && hgOpenRepositoryCount != 0"
+                },
+                {
+                    "command": "hg.commits.refresh",
+                    "when": "false"
                 }
             ],
             "scm/title": [
@@ -863,6 +884,13 @@
                     "command": "hg.revertChange",
                     "when": "config.hg.enabled && !hg.missing && originalResourceScheme == hg"
                 }
+            ],
+            "view/title": [
+                {
+                    "command": "hg.commits.refresh",
+                    "when": "view == hg.commits",
+                    "group": "navigation"
+                }
             ]
         },
         "configuration": {
@@ -1010,7 +1038,7 @@
     "devDependencies": {
         "@types/node": "^10.17.24",
         "@types/tmp": "0.2.0",
-        "@types/vscode": "^1.30.0",
+        "@types/vscode": "~1.50.0",
         "@types/glob": "^7.1.1",
         "@types/mocha": "^7.0.2",
         "glob": "^7.1.6",

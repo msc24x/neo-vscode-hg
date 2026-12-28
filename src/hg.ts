@@ -90,6 +90,50 @@ export interface IFileStatus {
     rename?: string;
 }
 
+export interface ILogCommit {
+    node: string;
+    rev: number;
+    p1node: string;
+    p2node: string;
+    phase: string;
+    // "@" for a parent of the working directory
+    graphnode: string;
+    activebookmark: string;
+    bookmarks: string[];
+    author: string;
+    date: [number, number];
+    desc: string;
+}
+
+export type CommitLogQuery =
+    | { type: "current" }
+    | { type: "all" }
+    | { type: "mine"; user: string }
+    | { type: "search"; text: string };
+
+const COMMIT_LOG_TEMPLATE =
+    "{dict(node, rev, p1node, p2node, phase, graphnode, activebookmark, bookmarks, author=author|person, date=date, desc=desc)|json}\\n";
+
+function quoteRevsetString(text: string): string {
+    return `"${text.replace(/[\\"]/g, "\\$&")}"`;
+}
+
+function commitLogRevset(query: CommitLogQuery): string {
+    switch (query.type) {
+        case "current":
+            return "reverse(::.)";
+        case "all":
+            return "reverse(all())";
+        case "mine":
+            // "literal:" stops a name starting with "re:" being a pattern
+            return `sort(bookmark() and user(${quoteRevsetString(
+                `literal:${query.user}`
+            )}), "-date")`;
+        case "search":
+            return `reverse(keyword(${quoteRevsetString(query.text)}))`;
+    }
+}
+
 export interface ICommitDetails {
     message: string;
     affectedFiles: IFileStatus[];
@@ -1506,6 +1550,40 @@ export class Repository {
             "{desc}",
         ]);
         return message;
+    }
+
+    async getCommitLog(
+        query: CommitLogQuery,
+        limit: number
+    ): Promise<ILogCommit[]> {
+        const { stdout } = await this.run([
+            "log",
+            "-r",
+            commitLogRevset(query),
+            "-l",
+            `${limit}`,
+            "-T",
+            COMMIT_LOG_TEMPLATE,
+        ]);
+        return stdout
+            .split("\n")
+            .filter((line) => !!line.trim())
+            .map((line) => JSON.parse(line) as ILogCommit);
+    }
+
+    // The email in ui.username, or else the whole value. Undefined if unset.
+    async getUserIdentity(): Promise<string | undefined> {
+        try {
+            const { stdout } = await this.run(["config", "ui.username"]);
+            const name = stdout.trim();
+            const email = /<([^<>]+)>/.exec(name);
+            return (email ? email[1] : name) || undefined;
+        } catch (e) {
+            if (e.exitCode === 1) {
+                return undefined;
+            }
+            throw e;
+        }
     }
 
     async getResolveList(): Promise<IFileStatus[]> {
