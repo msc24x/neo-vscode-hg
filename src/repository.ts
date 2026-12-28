@@ -38,6 +38,9 @@ import {
     RefType,
     MoveOptions,
     ILineAnnotation,
+    ILogCommit,
+    CommitLogQuery,
+    IFileStatus,
 } from "./hg";
 import {
     anyEvent,
@@ -1369,6 +1372,21 @@ export class Repository implements IDisposable, QuickDiffProvider {
 
     async getShelves(): Promise<Shelve[]> {
         return await this.repository.getShelves();
+    }
+
+    // The next three are reads for the commits view. They must not be
+    // throttled (that would ignore the arguments of concurrent calls), and
+    // they bypass run() so that reading never causes a refresh.
+    getCommitLog(query: CommitLogQuery, limit: number): Promise<ILogCommit[]> {
+        return this.repository.getCommitLog(query, limit);
+    }
+
+    getUserIdentity(): Promise<string | undefined> {
+        return this.repository.getUserIdentity();
+    }
+
+    getCommitStatus(node: string): Promise<IFileStatus[]> {
+        return this.repository.getStatus(node);
     }
 
     async show(ref: string, filePath: string): Promise<string> {

@@ -1,3 +1,16 @@
+# **v1.10.0**
+
+First release as **Neo Hg**, a fork of [Hg](https://github.com/mrcrowl/vscode-hg) by Ben Crowl.
+
+## What's New
+
+-   Added a **Commits** view to the Source Control sidebar: a commit graph of the current line, all commits or your bookmarks, with search, changed files, diffs and a multi-file diff of each commit, opened with **Show Commits** in the Changes header
+
+## Changes
+
+-   New extension ID `msc24x.neo-hg`. Disable or uninstall the original Hg extension first; `hg.*` settings carry over
+-   Requires VS Code 1.86 or later
+
 # **v1.9.1**
 
 ## Bug Fix

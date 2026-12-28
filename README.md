@@ -1,6 +1,8 @@
-# Overview
+# Neo Hg
 
-### Integrated Mercurial source control
+### Mercurial source control with a commit graph
+
+Neo Hg is a fork of [Hg by Ben Crowl](https://github.com/mrcrowl/vscode-hg) that adds a [Commits view](#commits-view) to the Source Control sidebar: a commit graph with search, changed files and diffs. It requires VS Code 1.86 or later. Disable or uninstall the original Hg extension first, as the two can't run together; your `hg.*` settings carry over.
 
 # Prerequisites
 
@@ -40,10 +42,14 @@
 
 -   Show annotation for current line or for whole file.
 
+## Commits view
+
+The **Commits** view in the Source Control sidebar shows the history of a repository: the current line, all commits, or your bookmarks, with search. Open it with the **Show Commits** button in the Changes header of Source Control. Expand a commit to see its files and open their diffs, or open all its changes at once. Keys: `o` open the Differential revision, `y` copy the hash, `/` search, `1` `2` `3` switch views.
+
 # Feedback & Contributing
 
--   Please report any bugs, suggestions or documentation requests via the [Github issues](https://github.com/mrcrowl/vscode-hg/issues) (_yes_, I see the irony).
--   Feel free to submit [pull requests](https://github.com/mrcrowl/vscode-hg/pulls).
+-   Please report any bugs, suggestions or documentation requests via the [Github issues](https://github.com/msc24x/neo-vscode-hg/issues) (_yes_, I see the irony).
+-   Feel free to submit [pull requests](https://github.com/msc24x/neo-vscode-hg/pulls).
 
 ## Initialize a new repo
 
@@ -142,6 +148,8 @@
 -   Enables `hg annotate` decorations at end of the currently selected lines.
 
 # Acknowledgements
+
+The original extension was created by [Ben Crowl](https://github.com/mrcrowl). Thanks to everyone who contributed to it.
 
 ## Core Maintainers
 

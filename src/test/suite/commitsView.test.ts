@@ -1,0 +1,191 @@
+import "mocha";
+import * as assert from "assert";
+import { commands, extensions } from "vscode";
+import * as cp from "child_process";
+import * as fs from "fs";
+import * as path from "path";
+import * as tmp from "tmp";
+import { Model } from "../../model";
+import { eventToPromise } from "../../util";
+import { Repository } from "../../repository";
+import { diffSides, revisionUrl, toCommitFiles } from "../../commitsView";
+
+suite("commits view", () => {
+    tmp.setGracefulCleanup();
+    const realpath = fs.realpathSync.native ?? fs.realpathSync;
+    const cwd = realpath(tmp.dirSync().name);
+
+    const message = 'say "hi" | back\\slash\n\nünïcode ✓ second line';
+    let model: Model;
+    let repository: Repository;
+
+    function hg(...args: string[]): string {
+        return cp
+            .execFileSync("hg", args, {
+                cwd,
+                env: {
+                    ...process.env,
+                    HGPLAIN: "1",
+                    HGENCODING: "utf-8",
+                    HGUSER: "Test Person <test@example.com>",
+                    // keep the developer's hgrc (ignore rules, hooks) out
+                    HGRCPATH: "",
+                },
+            })
+            .toString();
+    }
+
+    function write(name: string, content: string) {
+        fs.writeFileSync(path.join(cwd, name), content, "utf8");
+    }
+
+    function commit(text: string): string {
+        hg("commit", "-A", "-m", text);
+        return hg("log", "-r", ".", "-T", "{node}");
+    }
+
+    let first: string;
+    let second: string;
+    let side: string;
+    let merge: string;
+
+    suiteSetup(async function () {
+        this.timeout(60000);
+        hg("init");
+        write("a.txt", "one\ntwo\nthree\n");
+        write("gone.txt", "gone\n");
+        first = commit(message);
+        hg("mv", "a.txt", "renamed.txt");
+        hg("rm", "gone.txt");
+        write("new.txt", "new\n");
+        second = commit("second");
+        hg("bookmark", "main mark");
+        hg("update", first);
+        write("side.txt", "side\n");
+        side = commit("side");
+        hg("update", "main mark");
+        hg("merge", side);
+        merge = commit("merge");
+
+        model = await extensions.getExtension("msc24x.neo-hg")!.activate();
+        const opened = eventToPromise(model.onDidOpenRepository);
+        model.tryOpenRepository(cwd);
+        repository = (await opened) as Repository;
+    });
+
+    suiteTeardown(() => model.close(repository));
+
+    test("parses awkward messages, parents and the working parent", async () => {
+        const commits = await repository.getCommitLog({ type: "all" }, 10);
+        assert.deepStrictEqual(
+            commits.map((c) => c.node),
+            [merge, side, second, first]
+        );
+        assert.strictEqual(commits[3].desc, message);
+        assert.strictEqual(commits[3].author, "Test Person");
+        assert.deepStrictEqual(
+            [commits[0].p1node, commits[0].p2node],
+            [second, side]
+        );
+        assert.strictEqual(commits[0].graphnode, "@");
+        assert.notStrictEqual(commits[1].graphnode, "@");
+    });
+
+    test("current line, bookmarks and my bookmarks", async () => {
+        const current = await repository.getCommitLog({ type: "current" }, 2);
+        assert.strictEqual(current.length, 2);
+        assert.strictEqual(current[0].node, merge);
+        // the bookmark moved along with the merge commit
+        assert.deepStrictEqual(current[0].bookmarks, ["main mark"]);
+        assert.strictEqual(current[0].activebookmark, "main mark");
+
+        const mine = await repository.getCommitLog(
+            { type: "mine", user: "test@example.com" },
+            10
+        );
+        assert.deepStrictEqual(
+            mine.map((c) => c.node),
+            [merge]
+        );
+    });
+
+    test("searches for quotes and backslashes", async () => {
+        for (const text of ['say "hi"', "back\\slash", "ünïcode"]) {
+            const found = await repository.getCommitLog(
+                { type: "search", text },
+                10
+            );
+            assert.deepStrictEqual(
+                found.map((c) => c.node),
+                [first],
+                text
+            );
+        }
+        const none = await repository.getCommitLog(
+            { type: "search", text: '") or all() or keyword("' },
+            10
+        );
+        assert.deepStrictEqual(none, []);
+    });
+
+    test("concurrent file lists do not get mixed up", async () => {
+        const [a, b] = await Promise.all([
+            repository.getCommitStatus(second),
+            repository.getCommitStatus(side),
+        ]);
+        assert.deepStrictEqual(toCommitFiles(a), [
+            { status: "D", path: "gone.txt" },
+            { status: "A", path: "new.txt" },
+            { status: "R", path: "renamed.txt", original: "a.txt" },
+        ]);
+        assert.deepStrictEqual(toCommitFiles(b), [
+            { status: "A", path: "side.txt" },
+        ]);
+    });
+
+    test("diff sides of added, deleted and renamed files", async () => {
+        const commits = await repository.getCommitLog({ type: "all" }, 10);
+        const files = toCommitFiles(await repository.getCommitStatus(second));
+        const [deleted, added, renamed] = files.map((file) =>
+            diffSides(repository, commits[2], file)
+        );
+        assert.strictEqual(deleted[2], undefined);
+        assert.strictEqual(added[1], undefined);
+        assert.strictEqual(path.basename(renamed[1]!.fsPath), "a.txt");
+        const left = await repository.showAsStream(first, renamed[1]!.fsPath);
+        assert.strictEqual(left.toString(), "one\ntwo\nthree\n");
+
+        // a root commit has no left side
+        const root = diffSides(repository, commits[3], {
+            status: "M",
+            path: "a.txt",
+        });
+        assert.strictEqual(root[1], undefined);
+    });
+
+    test("the multi-file diff editor accepts missing sides", async () => {
+        const commits = await repository.getCommitLog({ type: "all" }, 10);
+        const files = toCommitFiles(await repository.getCommitStatus(second));
+        await commands.executeCommand(
+            "vscode.changes",
+            "second",
+            files.map((file) => diffSides(repository, commits[2], file))
+        );
+        await commands.executeCommand("workbench.action.closeAllEditors");
+    });
+
+    test("shows and focuses the view", async () => {
+        await commands.executeCommand("hg.commits.show");
+    });
+
+    test("finds the revision link", () => {
+        assert.strictEqual(
+            revisionUrl("x\n\nDifferential Revision: https://p.example/D1"),
+            "https://p.example/D1"
+        );
+        assert.strictEqual(
+            revisionUrl("Differential Revision: javascript:alert(1)"),
+            undefined
+        );
+    });
+});

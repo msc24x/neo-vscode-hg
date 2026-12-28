@@ -7,3 +7,4 @@ package-lock.json
 **/CVS
 **/.DS_Store
 *.vsix
+.vscode-test
