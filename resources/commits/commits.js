@@ -447,6 +447,18 @@
         }
     });
 
+    // the view was focused: give the list the keyboard, unless a click in the
+    // page focused something else
+    function focusList() {
+        setTimeout(() => {
+            const active = document.activeElement;
+            if (!active || active === document.body) list.focus();
+        });
+    }
+    window.addEventListener("focus", focusList);
+    // focus may have arrived before this script ran
+    if (document.hasFocus()) focusList();
+
     list.addEventListener("click", (event) => {
         const row = event.target.closest(".row");
         if (!row) return;

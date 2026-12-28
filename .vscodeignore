@@ -1,0 +1,12 @@
+# Ship only what is listed below. vsce adds production dependencies from
+# node_modules; negated patterns override the others, whatever their order.
+**
+!package.json
+!package.nls.json
+!out/*.js
+!resources/**
+!icon.png
+!README.md
+!CHANGELOG.md
+!LICENSE.txt
+!node_modules/**

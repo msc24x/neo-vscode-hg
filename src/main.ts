@@ -13,6 +13,7 @@ import {
     commands,
     Uri,
     OutputChannel,
+    extensions,
 } from "vscode";
 import { HgFinder, Hg, IHg } from "./hg";
 import { Model } from "./model";
@@ -100,9 +101,47 @@ export async function findHg(
     }
 }
 
+const originalExtensionId = "mrcrowl.hg";
+
+// Neo Hg and the original Hg register the same commands, so only one can run.
+// getExtension only returns enabled extensions.
+export function yieldToOriginal(
+    getExtension: (id: string) => unknown = (id) => extensions.getExtension(id)
+): boolean {
+    if (!getExtension(originalExtensionId)) {
+        return false;
+    }
+
+    commands.executeCommand("setContext", "hg.originalEnabled", true);
+    warnAboutOriginal();
+    return true;
+}
+
+async function warnAboutOriginal(): Promise<void> {
+    const show = localize("showOriginal", "Show Hg Extension");
+    const choice = await window.showWarningMessage(
+        localize(
+            "originalEnabled",
+            "Neo Hg and Hg by mrcrowl can't run together. Disable or uninstall Hg, then reload the window."
+        ),
+        show
+    );
+
+    if (choice === show) {
+        commands.executeCommand(
+            "workbench.extensions.search",
+            `@id:${originalExtensionId}`
+        );
+    }
+}
+
 export async function activate(
     context: ExtensionContext
 ): Promise<Model | void> {
+    if (yieldToOriginal()) {
+        return;
+    }
+
     const disposables: Disposable[] = [];
     context.subscriptions.push(
         new Disposable(() => Disposable.from(...disposables).dispose())

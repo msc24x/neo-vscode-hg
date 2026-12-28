@@ -67,7 +67,7 @@ suite("commits view", () => {
         hg("merge", side);
         merge = commit("merge");
 
-        model = await extensions.getExtension("mrcrowl.hg")!.activate();
+        model = await extensions.getExtension("msc24x.neo-hg")!.activate();
         const opened = eventToPromise(model.onDidOpenRepository);
         model.tryOpenRepository(cwd);
         repository = (await opened) as Repository;
@@ -172,6 +172,10 @@ suite("commits view", () => {
             files.map((file) => diffSides(repository, commits[2], file))
         );
         await commands.executeCommand("workbench.action.closeAllEditors");
+    });
+
+    test("shows and focuses the view", async () => {
+        await commands.executeCommand("hg.commits.show");
     });
 
     test("finds the revision link", () => {

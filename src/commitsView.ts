@@ -2,6 +2,7 @@ import {
     commands,
     Disposable,
     env,
+    SourceControl,
     Uri,
     WebviewView,
     WebviewViewProvider,
@@ -131,6 +132,10 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
             ),
             commands.registerCommand("hg.commits.refresh", () =>
                 this.load(true)
+            ),
+            commands.registerCommand(
+                "hg.commits.show",
+                (sourceControl?: SourceControl) => this.show(sourceControl)
             )
         );
     }
@@ -153,7 +158,8 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
         view.onDidChangeVisibility(
             () => {
                 if (view.visible && this.dirty) {
-                    this.load();
+                    // nothing to show yet: say it is loading
+                    this.load(!this.state.context);
                 }
             },
             null,
@@ -213,6 +219,17 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
 <script nonce="${nonce}" src="${asset("commits.js")}"></script>
 </body>
 </html>`;
+    }
+
+    private async show(sourceControl?: SourceControl): Promise<void> {
+        const repository =
+            sourceControl && this.model.getRepository(sourceControl);
+        if (repository && repository !== this.repository) {
+            // before the view is resolved, "ready" keeps this repository
+            this.selectRepository(repository);
+        }
+        // built in: reveals, expands and focuses the view
+        await commands.executeCommand(`${CommitsViewProvider.viewId}.focus`);
     }
 
     private onRepositoriesChanged(): void {

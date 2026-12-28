@@ -1,22 +1,22 @@
 {
-    "name": "hg",
-    "publisher": "mrcrowl",
-    "displayName": "Hg",
-    "description": "Integrated Mercurial source control",
+    "name": "neo-hg",
+    "publisher": "msc24x",
+    "displayName": "Neo Hg",
+    "description": "Mercurial source control with a commit graph",
     "galleryBanner": {
         "color": "#999999",
         "theme": "dark"
     },
-    "homepage": "https://github.com/mrcrowl/vscode-hg/blob/master/README.md",
+    "homepage": "https://github.com/msc24x/neo-vscode-hg#readme",
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "https://github.com/mrcrowl/vscode-hg.git"
+        "url": "https://github.com/msc24x/neo-vscode-hg.git"
     },
     "bugs": {
-        "url": "https://github.com/mrcrowl/vscode-hg/issues"
+        "url": "https://github.com/msc24x/neo-vscode-hg/issues"
     },
-    "version": "1.9.1",
+    "version": "1.10.0",
     "engines": {
         "vscode": "^1.86.0"
     },
@@ -352,6 +352,12 @@
                 "title": "%command.commitsRefresh%",
                 "category": "Hg",
                 "icon": "$(refresh)"
+            },
+            {
+                "command": "hg.commits.show",
+                "title": "%command.commitsShow%",
+                "category": "Hg",
+                "icon": "$(history)"
             }
         ],
         "views": {
@@ -361,7 +367,7 @@
                     "id": "hg.commits",
                     "name": "%view.commits%",
                     "contextualTitle": "Hg",
-                    "when": "config.hg.enabled && !hg.missing && hgOpenRepositoryCount != 0"
+                    "when": "config.hg.enabled && !hg.missing && hgOpenRepositoryCount != 0 && !hg.originalEnabled"
                 }
             ]
         },
@@ -598,6 +604,10 @@
                 {
                     "command": "hg.commits.refresh",
                     "when": "false"
+                },
+                {
+                    "command": "hg.commits.show",
+                    "when": "config.hg.enabled && !hg.missing && hgOpenRepositoryCount != 0 && !hg.originalEnabled"
                 }
             ],
             "scm/title": [
@@ -615,6 +625,11 @@
                     "command": "hg.refresh",
                     "group": "navigation",
                     "when": "config.hg.enabled && !hg.missing && scmProvider == hg"
+                },
+                {
+                    "command": "hg.commits.show",
+                    "group": "navigation",
+                    "when": "config.hg.enabled && !hg.missing && scmProvider == hg && !hg.originalEnabled"
                 },
                 {
                     "command": "hg.pull",
@@ -1031,7 +1046,7 @@
         "watch": "tsc -watch -p ./"
     },
     "dependencies": {
-        "tmp": "0.2.1",
+        "tmp": "^0.2.7",
         "vscode-diff": "^2.0.2",
         "vscode-nls": "^2.0.1"
     },
